@@ -11,14 +11,14 @@ public class Gargitron : MonoBehaviour
         Chase,
         Stalk
     }
-
+    public bool isRun;
     [Header("References")]
     public NavMeshAgent agent;
     [SerializeField] private Transform player;
     [SerializeField] private string stalkPointsParentName = "StalkPoints";
 
     [Header("Fast Pace Tuning")]
-    public float chaseSpeed = 17f;
+    public float chaseSpeed = 15f;
     public float chaseBurstDuration = 2.0f;
     public float stalkDuration = 1.1f;
     public float pathUpdateInterval = 0.1f;
@@ -39,16 +39,12 @@ public class Gargitron : MonoBehaviour
     private Coroutine stateRoutine;
     private Coroutine fovRoutine;
 
-    private void Awake()
+    private void Start()
     {
         if (agent == null)
         {
             agent = GetComponent<NavMeshAgent>();
         }
-    }
-
-    private void Start()
-    {
         if (player == null)
         {
             GameObject playerObj = GameObject.FindWithTag("Player");
@@ -73,6 +69,13 @@ public class Gargitron : MonoBehaviour
         CollectStalkPoints();
         fovRoutine = StartCoroutine(FOVRoutine());
         SwitchState(AIState.Chase);
+    }
+    void Update()
+    {
+        if (isRun)
+        {
+            agent.SetDestination(player.position);
+        }
     }
 
     private void OnDisable()
@@ -138,6 +141,7 @@ public class Gargitron : MonoBehaviour
     private IEnumerator ChaseRoutine()
     {
         agent.isStopped = false;
+        isRun = true;
         agent.speed = chaseSpeed;
 
         float elapsed = 0f;
@@ -151,12 +155,6 @@ public class Gargitron : MonoBehaviour
                 continue;
             }
 
-            if (pathTimer <= 0f)
-            {
-                agent.SetDestination(player.position);
-                pathTimer = pathUpdateInterval;
-            }
-
             float dt = Time.deltaTime;
             pathTimer -= dt;
             elapsed += activeSight ? dt * 0.5f : dt;
@@ -166,6 +164,7 @@ public class Gargitron : MonoBehaviour
 
         if (stalkerPool.Count > 0 && Random.value < stalkChanceAfterBurst)
         {
+            isRun = false;
             SwitchState(AIState.Stalk);
         }
         else
@@ -176,6 +175,7 @@ public class Gargitron : MonoBehaviour
 
     private IEnumerator StalkRoutine()
     {
+        isRun = false;
         int index = Random.Range(0, stalkerPool.Count);
         Transform chosenPoint = stalkerPool[index];
 
